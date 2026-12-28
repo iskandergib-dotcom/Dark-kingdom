@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#10131a"><title>DARK KINGDOM</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131a;color:#eee;font-family:Georgia,serif;touch-action:manipulation}#app{width:100%;max-width:560px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 20%,#29303a,#10131a 75%);box-shadow:0 0 40px #0008}header{padding: max(10px,env(safe-area-inset-top)) 14px 9px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #44434a;background:#171b23;z-index:2}h1{font-size:20px;letter-spacing:3px;margin:0;color:#d4c3a0;text-shadow:0 2px #000}.stats{display:flex;gap:12px;font-size:14px;color:#e5d7b8}.stats b{color:#fff}#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:manipulation}#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#171b23dd;border:1px solid #77705e;border-radius:20px;padding:7px 13px;font-size:13px;color:#e8d8b5;white-space:nowrap;pointer-events:none}footer{background:#171b23;border-top:1px solid #44434a;padding:8px 10px max(10px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.tower{background:linear-gradient(#343b47,#202630);border:1px solid #686354;border-radius:9px;color:#eee;padding:7px 3px;font:13px Georgia;min-height:49px}.tower small{display:block;color:#c9b98e;font-size:11px;margin-top:3px}.tower.sel{outline:2px solid #d6bd80;background:#4b493f}.actionrow{grid-column:1/-1;display:flex;gap:7px}.actionrow button{min-width:0;flex:1;background:#625039;color:#fff;border:1px solid #a48a5c;border-radius:8px;padding:10px 4px;font:bold 12px Georgia}.actionrow button:disabled{opacity:.4}#hint{font:11px system-ui;color:#d0c4a8;text-align:center;padding:5px 8px;background:#171b23;border-top:1px solid #393a3b}#heroHud{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#202630;font:11px system-ui;color:#e5d7b8}#heroBar{height:7px;flex:1;background:#493638;border-radius:8px;overflow:hidden}#heroFill{height:100%;width:100%;background:#a64d43}#rage{background:linear-gradient(#75442f,#44251f)!important;border-color:#c17c50!important}#rage:disabled{opacity:.45}
+@media (max-width:600px){header{padding-left:10px;padding-right:10px}h1{font-size:17px;letter-spacing:2px}.stats{gap:8px;font-size:12px}#toast{font-size:12px;max-width:94%;overflow:hidden;text-overflow:ellipsis}.tower{font-size:12px}.tower small{font-size:10px}}
+@media (orientation:landscape) and (max-height:500px){#app{max-width:none}footer{grid-template-columns:repeat(4,1fr)}.actionrow{grid-column:1/-1}}
+</style></head>
+<body><div id="app"><header><h1>DARK KINGDOM</h1><div class="stats"><span>✦ <b id="gold">300</b></span><span>♥ <b id="lives">20</b></span><span>ВОЛНА <b id="wave">0/5</b></span></div></header><div id="stage"><canvas id="game"></canvas><div id="toast">Выбери башню и коснись площадки</div></div><div id="hint">Варвар: коснись карты, чтобы переместить героя</div><div id="heroHud"><b>⚔ ВАРВАР</b><div id="heroBar"><div id="heroFill"></div></div><span id="heroHp">180/180</span><button id="rage" style="border:1px solid #a48a5c;border-radius:7px;padding:7px 10px;color:#fff;font:bold 11px Georgia">ЯРОСТЬ</button></div><footer><button class="tower sel" data-type="archer">🏹 Лучники<small>100 золота</small></button><button class="tower" data-type="mage">✧ Маги<small>140 золота</small></button><button class="tower" data-type="cannon">✹ Пушки<small>180 золота</small></button><button class="tower" data-type="barracks">⚔ Казармы<small>125 золота</small></button><div class="actionrow"><button id="start">НАЧАТЬ ВОЛНУ</button><button id="upgrade" disabled>УЛУЧШИТЬ</button><button id="reset">ЗАНОВО</button></div></footer></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W=900,H=650,dpr=1;function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=r.width*dpr;canvas.height=r.height*dpr;W=canvas.width;H=canvas.height;ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;draw()}window.addEventListener('resize',resize);
+const path=[[-.08,-.57],[.18,-.43],[.18,-.18],[-.20,-.08],[-.20,.20],[.18,.30],[.18,.48],[.34,.52]];
+const spots=[[-.34,-.37],[.34,-.29],[-.36,.04],[.34,.12],[-.04,.39],[.43,.39]];
+const types={archer:{name:'Лучники',cost:100,range:145,damage:13,rate:650,color:'#b7a16d',shot:'#e8d19b'},mage:{name:'Маги',cost:140,range:165,damage:24,rate:1050,color:'#8d76b2',shot:'#c9a9ff'},cannon:{name:'Пушки',cost:180,range:125,damage:38,rate:1500,color:'#777f87',shot:'#f0a66a'},barracks:{name:'Казармы',cost:125,range:95,damage:9,rate:800,color:'#9a7557',shot:'#e2b77a'}};
+let gold=300,lives=20,wave=0,selected='archer',towers=[],enemies=[],shots=[],particles=[],spawnLeft=0,spawnTimer=0,running=false,ended=false,last=0,selectedTower=null,kills=0;
+const hero={x:.02,y:.30,tx:.02,ty:.30,hp:180,max:180,speed:.48,attack:34,range:105,cool:0,alive:true,respawn:0,rage:0,rageCooldown:0,walk:0};
+function screen(p){return{x:W/2+p[0]*W*.78,y:H*.49+p[1]*H*.82}}function iso(x,y,z=0){return{x:W/2+x*W*.78,y:H*.49+y*H*.82-z}}function line(points,color,width){ctx.beginPath();points.forEach((p,i)=>{let q=screen(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()}
+function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function drawTree(x,y,s=1){let p=iso(x,y);ellipse(p.x,p.y+5*s,15*s,7*s,'#111812');ctx.fillStyle='#252d28';ctx.beginPath();ctx.moveTo(p.x,p.y-48*s);ctx.lineTo(p.x-22*s,p.y-4*s);ctx.lineTo(p.x+21*s,p.y-4*s);ctx.closePath();ctx.fill();ctx.fillStyle='#343b35';ctx.beginPath();ctx.moveTo(p.x,p.y-59*s);ctx.lineTo(p.x-17*s,p.y-24*s);ctx.lineTo(p.x+17*s,p.y-24*s);ctx.closePath();ctx.fill();ctx.fillStyle='#4b4d43';ctx.fillRect(p.x-2*s,p.y-9*s,4*s,12*s)}
+function drawCastle(){let p=iso(.34,.52);ellipse(p.x,p.y+8,70,25,'#101318');ctx.fillStyle='#4a4b4b';ctx.fillRect(p.x-42,p.y-74,84,76);ctx.fillStyle='#66645e';ctx.fillRect(p.x-55,p.y-105,25,105);ctx.fillRect(p.x+30,p.y-105,25,105);ctx.fillStyle='#25282d';for(let x of [-55,30]){ctx.beginPath();ctx.moveTo(p.x+x,p.y-105);ctx.lineTo(p.x+x+12,p.y-128);ctx.lineTo(p.x+x+25,p.y-105);ctx.fill()}ctx.fillStyle='#17191d';ctx.fillRect(p.x-12,p.y-42,24,44);ctx.fillStyle='#c38b54';ctx.fillRect(p.x-3,p.y-35,5,7)}
+function draw(){if(!W||!H)return;ctx.clearRect(0,0,W,H);let bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#28312f');bg.addColorStop(1,'#151c1b');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+// distant fog bands
+for(let i=0;i<5;i++){ctx.fillStyle=`rgba(165,174,160,${.025+i*.006})`;ctx.beginPath();ctx.ellipse(W*(.15+i*.18),H*(.23+i%2*.25),W*.23,H*.055,0,0,Math.PI*2);ctx.fill()}
+// terrain patches
+for(let i=0;i<28;i++){let x=((i*137)%997)/997*W,y=((i*239)%991)/991*H;ellipse(x,y,18+(i%4)*8,5+(i%3)*3,i%2?'#202923':'#242c27')}
+// road underlay
+line(path,'#171a1b',52);line(path,'#635d50',43);line(path,'#817765',35);line(path,'#706858',2);
+// road stones
+for(let i=0;i<path.length-1;i++){let a=screen(path[i]),b=screen(path[i+1]);for(let t=.12;t<.95;t+=.16){let x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;ctx.strokeStyle='#514d44';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-8,y-5);ctx.lineTo(x+7,y+4);ctx.stroke()}}
+// trees
+for(let i=0;i<35;i++){let x=-.53+(i*71%100)/100*1.08,y=-.58+(i*43%100)/100*1.08;if(path.some(p=>Math.hypot((p[0]-x)*W,(p[1]-y)*H)<65))continue;drawTree(x,y,.65+(i%4)*.12)}
+// ruins and castle
+drawCastle();
+// build spots
+spots.forEach((s,i)=>{let p=screen(s),t=towers.find(t=>t.slot===i);ellipse(p.x,p.y+8,25,10,'#111714');ctx.fillStyle=t?'#49453d':'#77705c';ctx.beginPath();ctx.ellipse(p.x,p.y,24,13,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b4a27c';ctx.lineWidth=2;ctx.stroke();if(t)drawTower(t,p);else{ctx.fillStyle='#c9bd9e';ctx.font='bold 17px Georgia';ctx.textAlign='center';ctx.fillText('+',p.x,p.y+6)}});
+// enemies: zombies, werewolves, gargoyles and the wave boss
+for(let e of enemies){let p=screen(pointAt(e.progress));drawEnemy(e,p)}
+// player-controlled barbarian hero
+drawHero(screen([hero.x,hero.y]));
+// projectiles
+for(let s of shots){let p=screen(pointAt(s.progress));ellipse(p.x,p.y-9,5,5,s.color)}
+drawParticles(0);
+// selected range
+if(selectedTower){let p=screen(spots[selectedTower.slot]);ctx.strokeStyle='#e2ce9a88';ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(p.x,p.y,types[selectedTower.type].range,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+}
+function drawEnemy(e,p){
+  const time=performance.now()/1000,phase=time*(e.kind==='werewolf'?12:e.kind==='gargoyle'?8:6)+e.progress*9;
+  const bob=e.kind==='gargoyle'?Math.sin(phase)*5:Math.abs(Math.sin(phase))*2;
+  const y=p.y-5+bob,sc=e.boss?1.45:1,step=Math.sin(phase)*5;
+  ellipse(p.x,p.y+7,14*sc,6*sc,'#111512');ctx.save();ctx.translate(p.x,y);ctx.scale(sc,sc);
+  if(e.kind==='gargoyle'){
+    const flap=Math.sin(phase*1.35)*10;
+    ctx.fillStyle='#555b61';ctx.strokeStyle='#858b8e';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(-5,-10);ctx.lineTo(-27,-24-flap);ctx.lineTo(-22,-7);ctx.lineTo(-31,1);ctx.lineTo(-9,2);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(5,-10);ctx.lineTo(27,-24-flap);ctx.lineTo(22,-7);ctx.lineTo(31,1);ctx.lineTo(9,2);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#70777b';ctx.beginPath();ctx.moveTo(-9,8);ctx.lineTo(-8,-12);ctx.lineTo(0,-19);ctx.lineTo(9,-12);ctx.lineTo(10,8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#333a40';ctx.beginPath();ctx.moveTo(-8,-12);ctx.lineTo(-12,-22);ctx.lineTo(-2,-17);ctx.lineTo(8,-22);ctx.lineTo(7,-11);ctx.fill();
+    ctx.fillStyle='#ffb45c';ctx.shadowColor='#ff8d36';ctx.shadowBlur=8;ctx.fillRect(-5,-12,3,3);ctx.fillRect(3,-12,3,3);ctx.shadowBlur=0;
+    ctx.strokeStyle='#4b5158';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-5,5);ctx.lineTo(-8,12+step*.4);ctx.moveTo(5,5);ctx.lineTo(8,12-step*.4);ctx.stroke();
+  }else if(e.kind==='werewolf'){
+    ctx.strokeStyle='#343c3c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-6,-1);ctx.lineTo(-13,8+step);ctx.moveTo(6,-1);ctx.lineTo(14,8-step);ctx.stroke();
+    ctx.fillStyle='#343c3c';ctx.beginPath();ctx.ellipse(0,-3,10,14,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#4a514c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(-14,-3-step*.5);ctx.moveTo(7,-8);ctx.lineTo(14,-3+step*.5);ctx.stroke();
+    ctx.fillStyle='#4a514c';ctx.beginPath();ctx.arc(0,-17,9,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-7,-22);ctx.lineTo(-10,-34);ctx.lineTo(-1,-25);ctx.moveTo(5,-24);ctx.lineTo(11,-34);ctx.lineTo(9,-20);ctx.fill();
+    ctx.fillStyle='#f2b66c';ctx.shadowColor='#f2a04b';ctx.shadowBlur=7;ctx.fillRect(-5,-19,3,3);ctx.fillRect(3,-19,3,3);ctx.shadowBlur=0;
+    ctx.strokeStyle='#c2c6b7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-3,-8);ctx.lineTo(0,-4);ctx.lineTo(3,-8);ctx.stroke();
+  }else{
+    ctx.strokeStyle='#66734d';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(-16,1+step*.35);ctx.lineTo(-18,6+step*.35);ctx.moveTo(7,-5);ctx.lineTo(16,-1-step*.35);ctx.lineTo(18,4-step*.35);ctx.stroke();
+    ctx.strokeStyle='#596347';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-5,6);ctx.lineTo(-7,13+step*.35);ctx.moveTo(5,6);ctx.lineTo(7,13-step*.35);ctx.stroke();
+    ctx.fillStyle='#66734d';ctx.beginPath();ctx.ellipse(0,-3,10,13,-.15,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#78865a';ctx.beginPath();ctx.arc(0,-17,8,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#293126';ctx.fillRect(-5,-19,3,3);ctx.fillRect(3,-19,3,3);
+    ctx.fillStyle='#b4a98b';ctx.fillRect(-3,-10,6,2);
+  }
+  if(e.boss){ctx.strokeStyle='#a94e4a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-9,17,Math.PI,Math.PI*2);ctx.stroke()}
+  ctx.restore();
+  ctx.fillStyle='#241f20';ctx.fillRect(p.x-14*sc,p.y-29*sc,28*sc,4);ctx.fillStyle=e.kind==='gargoyle'?'#9ca8b4':e.kind==='werewolf'?'#b68b63':'#b2bd76';ctx.fillRect(p.x-14*sc,p.y-29*sc,28*sc*Math.max(0,e.hp/e.max),4);
+}
+function drawHero(p){
+ const time=performance.now()/1000,phase=hero.walk*10,step=Math.sin(phase)*5;
+ ellipse(p.x,p.y+9,17,7,'#101311');ctx.save();ctx.translate(p.x,p.y-7);
+ if(!hero.alive){ctx.globalAlpha=.35;}
+ // boots and legs
+ ctx.strokeStyle='#282a2b';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-6,1);ctx.lineTo(-8,13+step);ctx.moveTo(6,1);ctx.lineTo(8,13-step);ctx.stroke();
+ // fur mantle
+ ctx.fillStyle='#594239';ctx.beginPath();ctx.moveTo(-12,-19);ctx.lineTo(-17,-8);ctx.lineTo(-9,2);ctx.lineTo(10,2);ctx.lineTo(17,-8);ctx.lineTo(11,-20);ctx.closePath();ctx.fill();
+ // armor torso
+ ctx.fillStyle='#55504a';ctx.beginPath();ctx.moveTo(-9,-22);ctx.lineTo(9,-22);ctx.lineTo(12,-5);ctx.lineTo(0,1);ctx.lineTo(-12,-5);ctx.closePath();ctx.fill();ctx.strokeStyle='#a18b68';ctx.lineWidth=2;ctx.stroke();
+ // head, beard, helmet band
+ ctx.fillStyle='#bd9674';ctx.beginPath();ctx.arc(0,-29,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#3b302b';ctx.beginPath();ctx.moveTo(-8,-32);ctx.lineTo(-5,-41);ctx.lineTo(0,-37);ctx.lineTo(6,-41);ctx.lineTo(9,-31);ctx.closePath();ctx.fill();ctx.fillStyle='#76523d';ctx.beginPath();ctx.moveTo(-6,-25);ctx.lineTo(0,-19);ctx.lineTo(7,-26);ctx.closePath();ctx.fill();
+ // arms and huge axe
+ ctx.strokeStyle='#bd9674';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-8,-18);ctx.lineTo(-16,-9+step*.25);ctx.moveTo(8,-18);ctx.lineTo(15,-10-step*.25);ctx.stroke();
+ ctx.strokeStyle='#795b3e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(15,-12);ctx.lineTo(22,-35);ctx.stroke();ctx.fillStyle='#aeb0ad';ctx.beginPath();ctx.moveTo(19,-35);ctx.lineTo(31,-41);ctx.lineTo(29,-27);ctx.lineTo(19,-29);ctx.closePath();ctx.fill();ctx.strokeStyle='#55595b';ctx.lineWidth=1;ctx.stroke();
+ if(hero.rage>0){ctx.strokeStyle=`rgba(255,104,40,${.35+.25*Math.sin(time*15)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-15,25+Math.sin(time*12)*3,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ff9a45';ctx.shadowColor='#ff5a22';ctx.shadowBlur=12;ctx.fillRect(-3,-34,6,3);ctx.shadowBlur=0;}
+ ctx.restore();
+ if(!hero.alive){ctx.fillStyle='#f0c4a0';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText('ВОЗРОЖДЕНИЕ',p.x,p.y-42)}
+}
+function burst(x,y,color,count=9){for(let i=0;i<count;i++){let a=Math.PI*2*i/count+(Math.random()-.5)*.4,v=25+Math.random()*65;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-15,life:.45+Math.random()*.35,max:.8,color,r:2+Math.random()*2})}}
+function drawParticles(dt){for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=65*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life/p.max);ellipse(p.x,p.y,p.r,p.r,p.color)}ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0)}
+function drawTower(t,p){let c=types[t.type].color;ctx.fillStyle='#282c30';ctx.fillRect(p.x-10,p.y-26,20,27);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(p.x-15,p.y-25);ctx.lineTo(p.x,p.y-49-t.level*3);ctx.lineTo(p.x+15,p.y-25);ctx.closePath();ctx.fill();ctx.fillStyle='#d9c99c';ctx.fillRect(p.x-3,p.y-34,6,8);ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('★'.repeat(t.level),p.x,p.y+22)}
+function pointAt(progress){let seg=Math.min(path.length-2,Math.floor(progress));let f=progress-seg;return[path[seg][0]+(path[seg+1][0]-path[seg][0])*f,path[seg][1]+(path[seg+1][1]-path[seg][1])*f]}
+function hud(){document.getElementById('gold').textContent=gold;document.getElementById('lives').textContent=lives;document.getElementById('wave').textContent=Math.min(wave,5)+'/5';document.getElementById('upgrade').disabled=!selectedTower||gold<75;document.getElementById('start').disabled=running||ended||wave>=5&&enemies.length===0;document.getElementById('heroFill').style.width=(hero.hp/hero.max*100)+'%';document.getElementById('heroHp').textContent=Math.ceil(hero.hp)+'/'+hero.max;document.getElementById('rage').disabled=hero.rageCooldown>0||hero.rage>0||!hero.alive;document.getElementById('rage').textContent=hero.rage>0?'ЯРОСТЬ '+hero.rage.toFixed(1)+'с':hero.rageCooldown>0?'ЯРОСТЬ '+Math.ceil(hero.rageCooldown)+'с':'ЯРОСТЬ';}
+function toast(s){document.getElementById('toast').textContent=s}
+let spawnIndex=0;
+function spawn(){let boss=wave===5&&spawnLeft===1;const kinds=['zombie','werewolf','gargoyle'];let kind=boss?'gargoyle':kinds[(spawnIndex+wave-1)%kinds.length];let base=55+wave*22;let hp=boss?340:kind==='zombie'?base*1.35:kind==='werewolf'?base*.82:base*.95;let speed=boss?.22:kind==='zombie'?.27:kind==='werewolf'?.48:.39;enemies.push({kind,progress:0,hp,max:hp,speed,boss,reward:boss?130:kind==='werewolf'?24:kind==='gargoyle'?22:18});spawnIndex++;spawnLeft--;if(spawnLeft<=0)running=false}
+function tick(ts){let dt=Math.min(.04,(ts-last)/1000||0);last=ts;for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=65*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);if(hero.alive){let hdx=hero.tx-hero.x,hdy=hero.ty-hero.y,hd=Math.hypot(hdx,hdy);if(hd>.008){let hm=Math.min(hd,hero.speed*dt);hero.x+=hdx/hd*hm;hero.y+=hdy/hd*hm;hero.walk+=dt}else hero.walk+=dt*.15;}if(running&&!ended){spawnTimer-=dt;if(spawnLeft>0&&spawnTimer<=0){spawn();spawnTimer=wave===5?1.8:1.05}for(let e of enemies){e.progress+=e.speed*dt;if(e.progress>=path.length-1){e.dead=true;lives=Math.max(0,lives-(e.boss?5:1));toast('Враг прорвался к крепости!');}}
+if(hero.alive){for(let e of enemies){if(e.dead)continue;let ep=screen(pointAt(e.progress)),hp=screen([hero.x,hero.y]);if(Math.hypot(ep.x-hp.x,ep.y-hp.y)<30){e.heroHit=(e.heroHit||0)-dt*1000;if(e.heroHit<=0){hero.hp-=e.boss?22:e.kind==='werewolf'?13:9;e.heroHit=850;burst(hp.x,hp.y-12,'#a94e4a',4);if(hero.hp<=0){hero.hp=0;hero.alive=false;hero.respawn=5;toast('Варвар пал! Возродится через 5 секунд')}}}}}
+// Hero movement, melee attacks and rage ability
+if(hero.alive){hero.cool-=dt*1000;hero.rage=Math.max(0,hero.rage-dt);let target=enemies.filter(e=>!e.dead&&Math.hypot((screen(pointAt(e.progress)).x-screen([hero.x,hero.y]).x),(screen(pointAt(e.progress)).y-screen([hero.x,hero.y]).y))<hero.range).sort((a,b)=>a.progress-b.progress)[0];
+ if(target&&hero.cool<=0){let dmg=hero.attack*(hero.rage>0?2.1:1);target.hp-=dmg;hero.cool=hero.rage>0?430:850;let ep=screen(pointAt(target.progress));burst(ep.x,ep.y-8,hero.rage>0?'#ff8b38':'#d7c49b',hero.rage>0?8:4);if(target.hp<=0&&!target.dead){target.dead=true;gold+=target.reward;kills++;toast('Варвар добил монстра! +'+target.reward+' золота')}}
+ }else{hero.respawn-=dt;if(hero.respawn<=0){hero.alive=true;hero.hp=hero.max;hero.x=.02;hero.y=.30;hero.tx=hero.x;hero.ty=hero.y;toast('Варвар вернулся в бой!')}}
+ hero.rageCooldown=Math.max(0,hero.rageCooldown-dt);
+ for(let t of towers){let cfg=types[t.type],target=enemies.filter(e=>!e.dead&&Math.hypot((screen(pointAt(e.progress)).x-screen(spots[t.slot]).x),(screen(pointAt(e.progress)).y-screen(spots[t.slot]).y))<cfg.range).sort((a,b)=>b.progress-a.progress)[0];t.cool=(t.cool||0)-dt*1000;if(target&&t.cool<=0){shots.push({target,damage:cfg.damage*t.level,progress:target.progress,color:cfg.shot,speed:2.4});t.cool=cfg.rate/(1+(t.level-1)*.25)}}
+for(let s of shots){if(s.target.dead){s.dead=true;continue}s.target.hp-=s.damage*dt*2.5;if(s.target.hp<=0&&!s.target.dead){let deathPos=screen(pointAt(s.target.progress));burst(deathPos.x,deathPos.y-10,s.target.kind==='gargoyle'?'#aab5c2':s.target.kind==='werewolf'?'#c08c62':'#a7b77a',s.target.boss?20:11);s.target.dead=true;gold+=s.target.reward;kills++;toast('Монстр повержен! +'+s.target.reward+' золота')}}
+shots=shots.filter(s=>!s.dead);enemies=enemies.filter(e=>!e.dead);if(lives<=0){ended=true;running=false;toast('Крепость пала. Попробуй ещё раз.')}if(wave>0&&spawnLeft===0&&enemies.length===0&&!running&&wave<5){gold+=45;toast('Волна отбита! +45 золота. Запускай следующую.')}if(wave===5&&spawnLeft===0&&enemies.length===0&&!running){ended=true;toast('ПОБЕДА! Королевство спасено!')}}draw();hud();requestAnimationFrame(tick)}
+function canvasPos(ev){let r=canvas.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top}}
+canvas.addEventListener('pointerdown',ev=>{let p=canvasPos(ev);let idx=spots.findIndex(s=>{let q=screen(s);return Math.hypot(p.x-q.x,p.y-q.y)<31});if(idx>=0){let t=towers.find(t=>t.slot===idx);if(t){selectedTower=t;toast(types[t.type].name+' · уровень '+t.level);draw();hud();return}let cfg=types[selected];if(gold<cfg.cost){toast('Недостаточно золота!');return}gold-=cfg.cost;let nt={slot:idx,type:selected,level:1,cool:0};towers.push(nt);selectedTower=nt;toast(types[selected].name+' построены');draw();hud();return;}if(p.y>H*.84)return;hero.tx=Math.max(-.49,Math.min(.49,(p.x-W/2)/(W*.78)));hero.ty=Math.max(-.53,Math.min(.49,(p.y-H*.49)/(H*.82)));toast('Варвар движется к указанной точке');});
+document.querySelectorAll('.tower').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.type;selectedTower=null;document.querySelectorAll('.tower').forEach(x=>x.classList.toggle('sel',x===b));toast('Выбраны: '+types[selected].name);hud()}));
+document.getElementById('start').onclick=()=>{if(running||ended)return;if(wave>=5&&enemies.length===0)return;wave++;spawnLeft=wave===5?1:5+wave*2;spawnTimer=.1;running=true;spawnIndex=0;toast('ВОЛНА '+wave+'! Зомби, оборотни и горгульи идут!');hud()};
+document.getElementById('rage').onclick=()=>{if(!hero.alive||hero.rageCooldown>0||hero.rage>0)return;hero.rage=6;hero.rageCooldown=18;burst(screen([hero.x,hero.y]).x,screen([hero.x,hero.y]).y-10,'#ff7b32',24);toast('ЯРОСТЬ! Урон варвара увеличен вдвое на 6 секунд');hud()};
+document.getElementById('upgrade').onclick=()=>{if(!selectedTower||gold<75)return;gold-=75;selectedTower.level=Math.min(3,selectedTower.level+1);toast('Башня улучшена до уровня '+selectedTower.level);draw();hud()};
+document.getElementById('reset').onclick=()=>{gold=300;lives=20;wave=0;towers=[];enemies=[];shots=[];particles=[];spawnLeft=0;spawnIndex=0;running=false;ended=false;kills=0;selectedTower=null;hero.x=.02;hero.y=.30;hero.tx=.02;hero.ty=.30;hero.hp=hero.max;hero.alive=true;hero.respawn=0;hero.rage=0;hero.rageCooldown=0;toast('Оборона готова. Построй башни и веди варвара!');draw();hud()};resize();hud();requestAnimationFrame(tick);
+})();
+</script></body></html>
