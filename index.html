@@ -13,7 +13,7 @@
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W=900,H=650,dpr=1;
 const mapImage=new Image();mapImage.src='28D071C4-9C57-4B8C-9871-D3620E842903.png';mapImage.onload=()=>resize();
-const archerTowerImage=new Image();archerTowerImage.src='archer-tower.png';archerTowerImage.onload=()=>draw();
+const archerTowerImage=new Image();archerTowerImage.src='F96E92D7-B3C4-476D-9BC8-A121E25A8990.png';archerTowerImage.onload=()=>draw();
 let mapRect={x:0,y:0,w:1,h:1};
 function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=r.width*dpr;canvas.height=r.height*dpr;W=canvas.width;H=canvas.height;ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;const scale=Math.min(W/mapImage.width||W,H/mapImage.height||H);mapRect={x:(W-(mapImage.width||1)*scale)/2,y:(H-(mapImage.height||1)*scale)/2,w:(mapImage.width||1)*scale,h:(mapImage.height||1)*scale};draw()}window.addEventListener('resize',resize);
 const path=[[-.005,.49],[-.025,.42],[-.055,.34],[-.075,.27],[-.045,.21],[-.005,.15],[.035,.09],[.055,.025],[.075,-.025],[.14,-.06],[.18,-.105],[.15,-.15],[.08,-.19],[-.005,-.22],[-.085,-.265],[-.105,-.315],[-.065,-.36],[-.005,-.405],[-.005,-.455]];
@@ -88,7 +88,7 @@ function drawHero(p){
 }
 function burst(x,y,color,count=9){for(let i=0;i<count;i++){let a=Math.PI*2*i/count+(Math.random()-.5)*.4,v=25+Math.random()*65;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-15,life:.45+Math.random()*.35,max:.8,color,r:2+Math.random()*2})}}
 function drawParticles(dt){for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=65*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life/p.max);ellipse(p.x,p.y,p.r,p.r,p.color)}ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0)}
-function drawTower(t,p){if(t.type==='archer'&&archerTowerImage.complete&&archerTowerImage.naturalWidth){const h=Math.min(118,Math.max(76,mapRect.h*.135)),w=h*archerTowerImage.naturalWidth/archerTowerImage.naturalHeight;ctx.drawImage(archerTowerImage,p.x-w/2,p.y-h+12,w,h)}else{let c=types[t.type].color;ctx.fillStyle='#282c30';ctx.fillRect(p.x-10,p.y-26,20,27);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(p.x-15,p.y-25);ctx.lineTo(p.x,p.y-49-t.level*3);ctx.lineTo(p.x+15,p.y-25);ctx.closePath();ctx.fill();ctx.fillStyle='#d9c99c';ctx.fillRect(p.x-3,p.y-34,6,8)}ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('★'.repeat(t.level),p.x,p.y+22)}
+function drawTower(t,p){if(t.type==='archer'&&archerTowerImage.complete&&archerTowerImage.naturalWidth){const h=Math.min(118,Math.max(76,mapRect.h*.135)),w=h*archerTowerImage.naturalWidth/archerTowerImage.naturalHeight;ctx.drawImage(archerTowerImage,p.x-w/2,p.y-h,w,h)}else{let c=types[t.type].color;ctx.fillStyle='#282c30';ctx.fillRect(p.x-10,p.y-26,20,27);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(p.x-15,p.y-25);ctx.lineTo(p.x,p.y-49-t.level*3);ctx.lineTo(p.x+15,p.y-25);ctx.closePath();ctx.fill();ctx.fillStyle='#d9c99c';ctx.fillRect(p.x-3,p.y-34,6,8)}ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('★'.repeat(t.level),p.x,p.y+22)}
 
 function draw(){
  if(!W||!H)return;ctx.clearRect(0,0,W,H);ctx.fillStyle='#17211e';ctx.fillRect(0,0,W,H);
