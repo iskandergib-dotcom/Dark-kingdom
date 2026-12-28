@@ -17,7 +17,7 @@ const archerTowerImage=new Image();archerTowerImage.src='F96E92D7-B3C4-476D-9BC8
 let mapRect={x:0,y:0,w:1,h:1};
 function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=r.width*dpr;canvas.height=r.height*dpr;W=canvas.width;H=canvas.height;ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;const scale=Math.min(W/mapImage.width||W,H/mapImage.height||H);mapRect={x:(W-(mapImage.width||1)*scale)/2,y:(H-(mapImage.height||1)*scale)/2,w:(mapImage.width||1)*scale,h:(mapImage.height||1)*scale};draw()}window.addEventListener('resize',resize);
 const path=[[-.005,.49],[-.025,.42],[-.055,.34],[-.075,.27],[-.045,.21],[-.005,.15],[.035,.09],[.055,.025],[.075,-.025],[.14,-.06],[.18,-.105],[.15,-.15],[.08,-.19],[-.005,-.22],[-.085,-.265],[-.105,-.315],[-.065,-.36],[-.005,-.405],[-.005,-.455]];
-const spots=[[-.18,-.30],[.18,-.169],[-.226,-.006],[.16,.19]];
+const spots=[[-.180,-.281],[.203,-.163],[-.207,.005],[.148,.184]];
 const typesPlaceholder='';
 const types={archer:{name:'Лучники',cost:100,range:145,damage:13,rate:650,color:'#b7a16d',shot:'#e8d19b'},mage:{name:'Маги',cost:140,range:165,damage:24,rate:1050,color:'#8d76b2',shot:'#c9a9ff'},cannon:{name:'Пушки',cost:180,range:125,damage:38,rate:1500,color:'#777f87',shot:'#f0a66a'},barracks:{name:'Казармы',cost:125,range:95,damage:9,rate:800,color:'#9a7557',shot:'#e2b77a'}};
 let gold=300,lives=20,wave=0,selected='archer',towers=[],enemies=[],shots=[],particles=[],spawnLeft=0,spawnTimer=0,running=false,ended=false,last=0,selectedTower=null,kills=0;
