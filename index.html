@@ -11,15 +11,15 @@
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W=900,H=650,dpr=1;
-const mapImage=new Image();mapImage.src='FC720921-5A80-4E98-8D50-7CCCC55CE1DA.png';mapImage.onload=()=>resize();
+const mapImage=new Image();mapImage.src='28D071C4-9C57-4B8C-9871-D3620E842903.png';mapImage.onload=()=>resize();
 let mapRect={x:0,y:0,w:1,h:1};
 function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=r.width*dpr;canvas.height=r.height*dpr;W=canvas.width;H=canvas.height;ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;const scale=Math.min(W/mapImage.width||W,H/mapImage.height||H);mapRect={x:(W-(mapImage.width||1)*scale)/2,y:(H-(mapImage.height||1)*scale)/2,w:(mapImage.width||1)*scale,h:(mapImage.height||1)*scale};draw()}window.addEventListener('resize',resize);
-const path=[[-.25,.39],[-.12,.34],[-.04,.27],[-.02,.19],[-.12,.12],[-.15,.04],[-.08,-.03],[.02,-.08],[.10,-.13],[.02,-.19],[.04,-.25],[.18,-.28],[.29,-.27],[.34,-.32],[.39,-.39]];
-const spots=[[-.30,-.04],[-.18,-.24],[.04,-.01],[.22,-.11],[.31,.04],[-.02,.29]];
+const path=[[-.005,.49],[-.025,.42],[-.055,.34],[-.075,.27],[-.045,.21],[-.005,.15],[.035,.09],[.055,.025],[.075,-.025],[.14,-.06],[.18,-.105],[.15,-.15],[.08,-.19],[-.005,-.22],[-.085,-.265],[-.105,-.315],[-.065,-.36],[-.005,-.405],[-.005,-.455]];
+const spots=[[-.18,-.30],[.18,-.07],[-.225,.04],[.16,.19]];
 const typesPlaceholder='';
 const types={archer:{name:'Лучники',cost:100,range:145,damage:13,rate:650,color:'#b7a16d',shot:'#e8d19b'},mage:{name:'Маги',cost:140,range:165,damage:24,rate:1050,color:'#8d76b2',shot:'#c9a9ff'},cannon:{name:'Пушки',cost:180,range:125,damage:38,rate:1500,color:'#777f87',shot:'#f0a66a'},barracks:{name:'Казармы',cost:125,range:95,damage:9,rate:800,color:'#9a7557',shot:'#e2b77a'}};
 let gold=300,lives=20,wave=0,selected='archer',towers=[],enemies=[],shots=[],particles=[],spawnLeft=0,spawnTimer=0,running=false,ended=false,last=0,selectedTower=null,kills=0;
-const hero={x:-.25,y:.39,tx:-.25,ty:.39,hp:180,max:180,speed:.48,attack:34,range:105,cool:0,alive:true,respawn:0,rage:0,rageCooldown:0,walk:0};
+const hero={x:-.005,y:.47,tx:-.005,ty:.47,hp:180,max:180,speed:.48,attack:34,range:105,cool:0,alive:true,respawn:0,rage:0,rageCooldown:0,walk:0};
 function screen(p){return{x:mapRect.x+(p[0]+.5)*mapRect.w,y:mapRect.y+(p[1]+.5)*mapRect.h}}function iso(x,y,z=0){return{x:mapRect.x+(x+.5)*mapRect.w,y:mapRect.y+(y+.5)*mapRect.h-z}}function line(points,color,width){ctx.beginPath();points.forEach((p,i)=>{let q=screen(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()}function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
 function drawTree(x,y,s=1){
  const p=iso(x,y);ellipse(p.x+3*s,p.y+7*s,23*s,9*s,'#090e0d');ctx.fillStyle='#211d19';ctx.fillRect(p.x-4*s,p.y-18*s,8*s,24*s);
@@ -106,7 +106,7 @@ if(hero.alive){for(let e of enemies){if(e.dead)continue;let ep=screen(pointAt(e.
 // Hero movement, melee attacks and rage ability
 if(hero.alive){hero.cool-=dt*1000;hero.rage=Math.max(0,hero.rage-dt);let target=enemies.filter(e=>!e.dead&&Math.hypot((screen(pointAt(e.progress)).x-screen([hero.x,hero.y]).x),(screen(pointAt(e.progress)).y-screen([hero.x,hero.y]).y))<hero.range).sort((a,b)=>a.progress-b.progress)[0];
  if(target&&hero.cool<=0){let dmg=hero.attack*(hero.rage>0?2.1:1);target.hp-=dmg;hero.cool=hero.rage>0?430:850;let ep=screen(pointAt(target.progress));burst(ep.x,ep.y-8,hero.rage>0?'#ff8b38':'#d7c49b',hero.rage>0?8:4);if(target.hp<=0&&!target.dead){target.dead=true;gold+=target.reward;kills++;toast('Варвар добил монстра! +'+target.reward+' золота')}}
- }else{hero.respawn-=dt;if(hero.respawn<=0){hero.alive=true;hero.hp=hero.max;hero.x=-.25;hero.y=.39;hero.tx=hero.x;hero.ty=hero.y;toast('Варвар вернулся в бой!')}}
+ }else{hero.respawn-=dt;if(hero.respawn<=0){hero.alive=true;hero.hp=hero.max;hero.x=-.005;hero.y=.47;hero.tx=hero.x;hero.ty=hero.y;toast('Варвар вернулся в бой!')}}
  hero.rageCooldown=Math.max(0,hero.rageCooldown-dt);
  for(let t of towers){let cfg=types[t.type],target=enemies.filter(e=>!e.dead&&Math.hypot((screen(pointAt(e.progress)).x-screen(spots[t.slot]).x),(screen(pointAt(e.progress)).y-screen(spots[t.slot]).y))<cfg.range).sort((a,b)=>b.progress-a.progress)[0];t.cool=(t.cool||0)-dt*1000;if(target&&t.cool<=0){shots.push({target,damage:cfg.damage*t.level,progress:target.progress,color:cfg.shot,speed:2.4});t.cool=cfg.rate/(1+(t.level-1)*.25)}}
 for(let s of shots){if(s.target.dead){s.dead=true;continue}s.target.hp-=s.damage*dt*2.5;if(s.target.hp<=0&&!s.target.dead){let deathPos=screen(pointAt(s.target.progress));burst(deathPos.x,deathPos.y-10,s.target.kind==='gargoyle'?'#aab5c2':s.target.kind==='werewolf'?'#c08c62':'#a7b77a',s.target.boss?20:11);s.target.dead=true;gold+=s.target.reward;kills++;toast('Монстр повержен! +'+s.target.reward+' золота')}}
