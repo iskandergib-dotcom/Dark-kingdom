@@ -11,7 +11,7 @@
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W=900,H=650,dpr=1;
-const mapImage=new Image();mapImage.src='FC720921-5A80-4E98-8D50-7CCCC55CE1DA.png';mapImage.onload=()=>draw();
+const mapImage=new Image();mapImage.src='FC720921-5A80-4E98-8D50-7CCCC55CE1DA.png';mapImage.onload=()=>resize();
 let mapRect={x:0,y:0,w:1,h:1};
 function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=r.width*dpr;canvas.height=r.height*dpr;W=canvas.width;H=canvas.height;ctx.setTransform(dpr,0,0,dpr,0,0);W=r.width;H=r.height;const scale=Math.min(W/mapImage.width||W,H/mapImage.height||H);mapRect={x:(W-(mapImage.width||1)*scale)/2,y:(H-(mapImage.height||1)*scale)/2,w:(mapImage.width||1)*scale,h:(mapImage.height||1)*scale};draw()}window.addEventListener('resize',resize);
 const path=[[-.25,.39],[-.12,.34],[-.04,.27],[-.02,.19],[-.12,.12],[-.15,.04],[-.08,-.03],[.02,-.08],[.10,-.13],[.02,-.19],[.04,-.25],[.18,-.28],[.29,-.27],[.34,-.32],[.39,-.39]];
